@@ -1,0 +1,28 @@
+{
+  "name": "@nablydatel8-cell/sdpap-v3-tgp-v5-rec0010",
+  "version": "1.0.0",
+  "description": "REC-0010 hardware specifications and measurement records",
+  "license": "SEE LICENSE IN README.md",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "README.md",
+    "Zapas",
+    "10.eml"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nablydatel8-cell/sdpap-v3-tgp-v5-rec0010.git"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node test.js",
+    "check": "npm test && npm pack --dry-run --json"
+  }
+}
