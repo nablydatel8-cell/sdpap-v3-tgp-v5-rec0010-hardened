@@ -15,7 +15,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nablydatel8-cell/sdpap-v3-tgp-v5-rec0010.git"
+    "url": "git+https://github.com/nablydatel8-cell/sdpap-v3-tgp-v5-rec0010-hardened.git"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com",
