@@ -12,81 +12,110 @@ The original repository remains untouched. Changes are isolated here so that:
 - CI and release behavior can be reviewed as a focused branch diff;
 - installation and data integrity can be verified independently.
 
-The branch `hardening/package-workflow` contains the complete set of changes. The `main` branch retains the repository baseline and can merge this work only after review.
+The `main` branch contains the reviewed hardening changes. Feature work should use separate branches and be merged only after review.
 
 ## 2. Hardware Implementations & Fabrication Topologies
 
-### Line A: Standard Silicon Integration (`NON-REE TGP v5`)
-Designed for immediate implementation on existing nanolithography foundry lines (TSMC, Intel, Samsung) without changing base fab materials [1.2.1].
+### Line A: CMOS control with oxide RRAM (`NON-REE TGP v5`)
 
-*   **Thin-Film Thinning Matrix:** TiN / HfO2 / TiO2 / Ti / TiN stack.
-*   **Tunnelling Barrier Width:** The titanium dioxide ($TiO_2$) rutile layer is configured strictly to **2.1 nm – 2.2 nm** to enable controlled quantum tunnelling.
-*   **Substrate Integration:** BEOL (Backend-of-Line) integration with Carbon Nanotube Field-Effect Transistors (CNTFET) at a density target of ~50 tubes per channel. Thermal budget: $<400^\circ\text{C}$ (optimized down to $<250^\circ\text{C}$ for structural integrity).
-*   **Physics of Stabilization:** High-frequency switching of adjacent computing buses ($+1 \leftrightarrow -1$) induces Foucault currents in the silicon substrate. Instead of generating heat, targeted grounding bus routing traps this drift charge at the gate of the third state cells.
-*   **Core Logical States ($V_{read} = 0.1\text{V}$):**
-    *   **HRS (High Resistance State):** $1.2\text{ M}\Omega$ | $0.08\ \mu\text{A}$ $\to$ Logic `[-1]`
-    *   **IRS (Intermediate Resistance State):** $100\text{ k}\Omega$ | $1.00\ \mu\text{A}$ $\to$ Logic `[0]`
-    *   **LRS (Low Resistance State):** $8\text{ k}\Omega$ | $12.50\ \mu\text{A}$ $\to$ Logic `[+1]`
-*   **Core Performance Metrics:**
-    *   **External Retention Current (State `0`):** $0.00\text{ mA}$ (Self-stabilized by ambient noise).
-    *   **Gate Switching Voltage ($V_{set}$):** Reduced from $1.2\text{V}$ to **$0.52\text{V}$** via internal parasitic pre-charge accumulation.
-    *   **Energy Efficiency:** **$+38.6\%$** total power reduction across the core computing block [1.2.1].
+This is a candidate architecture, not a claim that a particular foundry offers a drop-in process. CMOS can provide the control and readout circuitry; an oxide-based resistive memory (RRAM/ReRAM) cell would require a compatible, qualified process module. Availability and integration rules are foundry- and process-specific.
 
-### Line B: Rare-Earth Quantum Spintronics (`REE-TGP v4`)
-Advanced configuration designed for molecular-beam epitaxy (MBE) research lines, unlocking ultra-high frequency spin-polarized computing [1.2.1].
+*   **Candidate electrode/oxide stack:** TiN / HfO2 / TiO2 / Ti / TiN. This is a material proposal, not a validated stack or a universal foundry recipe.
+*   **Switching model:** Oxide RRAM commonly stores data through changes in resistance associated with the formation and rupture or modification of conductive paths. The actual mechanism, forming requirements, polarity, and usable resistance window depend on the cell and process; a particular tunnelling thickness or switching voltage cannot be asserted without device data.
+*   **CMOS integration:** Keep the baseline implementation CMOS-based. CNTFETs are a separate experimental device option and must not be presented as a standard feature of a conventional CMOS/BEOL flow. Any proposed post-CMOS integration needs process-specific thermal-budget and compatibility review.
+*   **Coupling and layout:** Fast neighboring transitions can cause capacitive or inductive crosstalk and substrate coupling. These effects can disturb sensing margins; grounding and shielding can reduce coupling but do not capture charge at a transistor gate to stabilize a memory state. Eddy currents require conductive paths exposed to changing magnetic flux and are not a general explanation for on-chip RRAM state retention.
+*   **Illustrative three-level read targets** ($V_{read}=0.1\text{ V}$): HRS $1.2\text{ M}\Omega$ ($0.08\ \mu\text{A}$) → `[-1]`; IRS $100\text{ k}\Omega$ ($1.00\ \mu\text{A}$) → `[0]`; LRS $8\text{ k}\Omega$ ($12.50\ \mu\text{A}$) → `[+1]`. These are nominal values derived from Ohm's law, not measured device results. Their separability, drift, read disturb, retention, endurance, and yield must be established experimentally.
+*   **Performance claims:** Switching voltage, retention, energy, and any system-level efficiency improvement remain unverified until supported by measurements on a specified process and test setup. Do not infer them from parasitic pre-charge or ambient noise.
 
-*   **Material Matrix Matrix:** Lanthanum Lutetium Oxide ($LaLuO_3$, $\kappa \approx 30$) / Europium Oxide ($EuO$) / Gadolinium Nitride ($GdN$).
-*   **Tunnelling Barrier Width:** Constrained between **1.8 nm – 2.4 nm** to prevent unconditioned breakdown while maintaining spin injection.
-*   **Optional Doping Profile:** Gd:Y (Gadolinium-Yttrium) for localized magnetic phase tuning.
-*   **Physics of Stabilization:** Foucault currents tunnel through the atomically precise $LaLuO_3$ barrier and directly shift or pin electron spins inside the ferromagnetic semiconductor $EuO$ layer.
-*   **Core Performance Metrics:**
-    *   **Operating Frequency:** Stable computing at **$85\text{ GHz} – 120\text{ GHz}$** without thermal breakdown.
-    *   **Gate Switching Voltage ($V_{set}$):** **$0.05\text{V}$** via tunnelled spin-polarized transport.
-    *   **Parasitic Dissipation ($Q$):** Full thermal neutralization ($Q \approx 0.001\%$). Energy completely recycled into the spintronic kinetic drive.
+### Line B: Experimental device research
+
+CNTFET and rare-earth/spintronic devices belong to separate research tracks, not to the standard CMOS/RRAM implementation above. They require their own fabrication flows and experimental evidence. Candidate materials or structures (for example, CNT channels or magnetic/oxide heterostructures) do not by themselves establish a working device, operating frequency, switching voltage, or thermal performance. No integration compatibility or numerical performance is claimed here.
 
 ---
 
 ## 3. Mathematical Modeling & Verification Protocols
 
-### Energy Balance & Loss Budget Verification
-Instead of the standard binary power loss equation where parasitic variables collapse into heat:
-$$P_{loss} = I_{leak} \cdot V + C_{para} \cdot V^2 \cdot f \to Q \text{ (Heat)}$$
+### Power-Electronics Loss Budget
 
-The TGP node captures, redirects, and balances the energetic drift:
-$$P_{in} = P_{out3} + P_{ring\_heat} + P_{winding} + P_{driver} + P_{copper\_l1\_l3} + P_{dielectric\_c1\_c3} + P_{eddy\_proximity}$$
+This section describes the source-reported 50 kHz power-electronics model. It is separate from the CMOS/RRAM and experimental spintronic device proposals in Section 2.
 
-### Reference Log: `REC-0010-CORR1` Loss Budget (12.45W Balanced Matrix)
-*   **$P_{in}$ (Total Input Power):** $12.45\text{ W}$
-*   **$P_{out3}$ (Useful Output Power at Node 3):** $4.22\text{ W}$
-*   **$P_{ring\_heat}$ (Intermediate Ring Losses):** $2.92\text{ W}$
-*   **$P_{winding}$ (Winding Structural Losses):** $0.62\text{ W}$
-*   **$P_{driver}$ (Driver + Keys Commutation at 50kHz):** $2.10\text{ W}$
-*   **$P_{copper\_l1\_l3}$ (Skin + Proximity Copper Losses):** $1.40\text{ W}$
-*   **$P_{dielectric\_c1\_c3}$ (Dielectric Losses $\tan\delta$):** $0.60\text{ W}$
-*   **$P_{eddy\_proximity}$ (Structural Stays + Radiation Losses):** $0.59\text{ W}$
-*   **Systemic Verification Check:** $4.22 + 2.92 + 0.62 + 2.10 + 1.40 + 0.60 + 0.59 = 12.45\text{ W}$ (`Zero Error Verified`)
+For a defined steady-state control volume, a useful power accounting identity is:
 
-### Experimental Thermal Calibration Methodology
-To isolate raw radiation from heat transfer into ambient air during physical bench testing (`REC-0011`), the intermediate ring power component $P_{ring\_heat}$ must be evaluated using the calibrated thermal resistance method:
-$$P_{ring\_heat} = \frac{\Delta T_2}{R_{th}}$$
-Where $R_{th}$ (Ring-to-Air Thermal Resistance) is mapped via independent DC-pre-calibration (applying a known static load of $3.0\text{ W}$ until temperature stabilization is achieved: $R_{th} = \frac{\Delta T}{3.0}$).
+$$P_{\mathrm{in}} =
+P_{\mathrm{out}} +
+\sum_{i} P_{\mathrm{loss},i}$$
+
+The source-reported budget for `REC-0010-CORR1` is:
+
+$$
+\begin{aligned}
+P_{\mathrm{in}} &= 12.45\ \mathrm{W}, \\
+P_{\mathrm{out3}} &= 4.22\ \mathrm{W}, \\
+P_{\mathrm{ring,heat}} &= 2.92\ \mathrm{W}, \\
+P_{\mathrm{winding}} &= 0.62\ \mathrm{W}, \\
+P_{\mathrm{driver}} &= 2.10\ \mathrm{W}, \\
+P_{\mathrm{Cu,L1-L3}} &= 1.40\ \mathrm{W}, \\
+P_{\mathrm{diel,C1-C3}} &= 0.60\ \mathrm{W}, \\
+P_{\mathrm{eddy,proximity}} &= 0.59\ \mathrm{W}.
+\end{aligned}
+$$
+
+The values sum to:
+
+$$
+\begin{aligned}
+P_{\mathrm{out3}}
+&+ P_{\mathrm{ring,heat}}
++ P_{\mathrm{winding}}
++ P_{\mathrm{driver}}
++ P_{\mathrm{Cu,L1-L3}} \\
+&+ P_{\mathrm{diel,C1-C3}}
++ P_{\mathrm{eddy,proximity}}
+= 12.45\ \mathrm{W}.
+\end{aligned}
+$$
+
+This arithmetic check verifies only the sum. It does not independently verify the physical completeness or experimental validity of the loss terms.
+
+For copper conductors, skin and proximity losses depend on current distribution and geometry. For dielectrics, $\tan\delta$ is the loss tangent. $P_{\mathrm{driver}}$ denotes switching-device commutation and driver loss, with MOSFET or IGBT terminology used when the device topology is known.
+
+### Experimental Thermal Calibration
+
+For a defined thermal path in steady state:
+
+$$R_{\mathrm{th}} =
+\frac{\Delta T}{P_{\mathrm{heat}}}
+\quad [\mathrm{K/W}],$$
+
+and:
+
+$$P_{\mathrm{heat}} =
+\frac{\Delta T}{R_{\mathrm{th}}}.$$
+
+With a known calibration input of $3.0\ \mathrm{W}$:
+
+$$R_{\mathrm{th}} =
+\frac{\Delta T_{\mathrm{cal}}}
+{3.0\ \mathrm{W}}.$$
 
 ---
 
 ## 4. Simulation Checkpoints (`REC-0010`)
-*   **`T0_cold_lcr`:** $L_1 = 24.5\ \mu\text{H}$, $C_1 = 413\text{ nF}$ | $L_3 = 31.0\ \mu\text{H}$, $C_3 = 327\text{ nF}$ (Resonant matching at 50kHz).
-*   **`T1_low_power_20pct`:** $P_{in} = 2.50\text{ W}$, $P_{out} = 0.86\text{ W}$, $\eta = 34.4\%$.
-*   **`T2_cold_start_10s`:** $P_{in} = 12.25\text{ W}$, $P_{out} = 4.18\text{ W}$, $U_{C1\_peak} = 18.8\text{V}$, $U_{C3\_peak} = 9.5\text{V}$.
-*   **`T3_hot_steady_20m`:** $P_{in} = 12.45\text{ W}$, $P_{out} = 4.22\text{ W}$, $\eta = 33.9\%$, $\Delta T_2 = 20.0^\circ\text{C}$, $I_1\text{ shift} = -3.6\%$ (Phase shift stabilized).
-*   **`T4_stress_open_5s`:** $U_{C3\_clamped} = 15.0\text{V}$, $U_{C1\_peak} = 22.8\text{V}$, $P_{in} = 8.90\text{ W}$.
-*   **`T5_stress_short_5s`:** $I_{1\_limited} = 2.60\text{A}$, $P_{in} = 13.40\text{ W}$, $\Delta T_{2\_max} = 24.8^\circ\text{C}$.
+The entries below are source-reported checkpoints for the 50 kHz power-electronics model. They are not measurements of the CMOS/RRAM or experimental spintronic proposals in Section 2.
+
+*   **`T0_cold_lcr`:** $L_1 = 24.5\ \mu\mathrm{H}$, $C_1 = 413\ \mathrm{nF}$; $L_3 = 31.0\ \mu\mathrm{H}$, $C_3 = 327\ \mathrm{nF}$. Ideal resonance is approximately 50 kHz for both LC pairs.
+*   **`T1_low_power_20pct`:** $P_{\mathrm{in}} = 2.50\ \mathrm{W}$, $P_{\mathrm{out}} = 0.86\ \mathrm{W}$, $\eta = 34.4\%$.
+*   **`T2_cold_start_10s`:** $P_{\mathrm{in}} = 12.25\ \mathrm{W}$, $P_{\mathrm{out}} = 4.18\ \mathrm{W}$, $U_{C1,\mathrm{peak}} = 18.8\ \mathrm{V}$, $U_{C3,\mathrm{peak}} = 9.5\ \mathrm{V}$.
+*   **`T3_hot_steady_20m`:** $P_{\mathrm{in}} = 12.45\ \mathrm{W}$, $P_{\mathrm{out}} = 4.22\ \mathrm{W}$, $\eta = 33.9\%$, $\Delta T_2 = 20.0^\circ\mathrm{C}$, $I_1$ shift $= -3.6\%$.
+*   **`T4_stress_open_5s`:** $U_{C3,\mathrm{clamped}} = 15.0\ \mathrm{V}$, $U_{C1,\mathrm{peak}} = 22.8\ \mathrm{V}$, $P_{\mathrm{in}} = 8.90\ \mathrm{W}$.
+*   **`T5_stress_short_5s`:** $I_{1,\mathrm{limited}} = 2.60\ \mathrm{A}$, $P_{\mathrm{in}} = 13.40\ \mathrm{W}$, $\Delta T_{2,\mathrm{max}} = 24.8^\circ\mathrm{C}$.
 
 *Simulator Engine Profile Identifier:* `TO_BE_FILLED_BY_OBSERVER`
 
 ---
 
 ## 5. Prior Art Immutability Manifest
-This specification operates under a strictly logical ordering framework. It anchors the structural priorities of the open-source hardware project [1.2.1]. Any attempt by single commercial actors or centralized entities to patent the utilization of parasitic Foucault ambient distribution or noise-driven self-confinement states within radix-3 architectures is null and void under prior art rules based on the distributed log fingerprint below [1.2.1].
+This section retains the original prior-art notation for historical context. It does not independently establish patent validity, invalidity, or freedom to operate. Technical claims in Sections 2–4 require experimental evidence and are not established by publication, a fingerprint, or a Merkle root.
 
 *   **Fingerprint Target Hash:** `sha256:8e2b5f8c1a4d7g0j3m6p9s2v5y8b1e4h7k0n3q6t9w2z5c8f1i4l7o0r3u6x9a2d`
 *   **Parent Sequence:** `REC-0010` / Corrigendum Sheet `REC-0010-CORR1`
